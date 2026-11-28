@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS Assistant</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #07111f;
+  color: #eafaff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 18px;
+}
+
+.app {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+
+h1 {
+  color: #00eaff;
+  letter-spacing: 5px;
+  margin-top: 25px;
+}
+
+.status {
+  color: #8ca8bd;
+  font-size: 14px;
+}
+
+.circle {
+  width: 145px;
+  height: 145px;
+  border: 3px solid #00d9ff;
+  border-radius: 50%;
+  margin: 30px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #00eaff;
+  font-size: 28px;
+  box-shadow: 0 0 25px #00bfff55;
+}
+
+.chat {
+  height: 270px;
+  overflow-y: auto;
+  background: #101f30;
+  border: 1px solid #17465c;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+  margin-bottom: 15px;
+}
+
+.message {
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 9px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bot {
+  background: #15354a;
+  color: #9eefff;
+}
+
+.user {
+  background: #07516b;
+  color: white;
+  text-align: right;
+}
+
+select, input, button {
+  font-size: 15px;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+select, input {
+  background: #142638;
+  color: white;
+  border: 1px solid #23617a;
+}
+
+select {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.input-area {
+  display: flex;
+  gap: 7px;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+}
+
+button {
+  border: none;
+  background: #00cce8;
+  color: #00121b;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.controls button {
+  flex: 1;
+}
+
+button:active {
+  opacity: 0.7;
+}
+
+#stop {
+  background: #e74c5b;
+  color: white;
+}
+
+.footer {
+  color: #66869b;
+  font-size: 12px;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<h1>J.A.R.V.I.S</h1>
+<p class="status" id="status">Personal Voice Assistant</p>
+
+<div class="circle" id="circle">JARVIS</div>
+
+<div class="chat" id="chat">
+  <div class="message bot">
+    Hello! I am JARVIS. How can I help you?<br>
+    నమస్కారం! నేను JARVIS. మీకు ఎలా సహాయం చేయగలను?
+  </div>
+</div>
+
+<select id="language">
+  <option value="auto">Auto / Automatic</option>
+  <option value="en-IN">English</option>
+  <option value="te-IN">తెలుగు (Telugu)</option>
+</select>
+
+<div class="input-area">
+  <input id="message" type="text"
+    placeholder="Type in Telugu or English...">
+  <button id="send">Send</button>
+</div>
+
+<div class="controls">
+  <button id="mic">🎤 Speak</button>
+  <button id="stop">■ Stop Voice</button>
+</div>
+
+<p class="footer">JARVIS Personal Assistant • Free Version</p>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const message = document.getElementById("message");
+const send = document.getElementById("send");
+const mic = document.getElementById("mic");
+const stop = document.getElementById("stop");
+const language = document.getElementById("language");
+const statusText = document.getElementById("status");
+const circle = document.getElementById("circle");
+
+let recognition = null;
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function isTelugu(text) {
+  return /[\u0C00-\u0C7F]/.test(text);
+}
+
+function speak(text, lang) {
+  if (!("speechSynthesis" in window)) {
+    statusText.textContent = "Voice output not supported";
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = lang || "en-IN";
+  speech.rate = 0.95;
+
+  speechSynthesis.speak(speech);
+}
+
+function reply(text, lang) {
+  addMessage(text, "bot");
+  speak(text, lang);
+}
+
+function respond(raw) {
+  const text = raw.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+
+  const lower = text.toLowerCase();
+  const telugu = isTelugu(text) ||
+                 language.value === "te-IN";
+
+  const voiceLang = telugu ? "te-IN" : "en-IN";
+
+  if (
+    lower.includes("hello") ||
+    lower.includes("hi") ||
+    text.includes("నమస్కారం") ||
+    text.includes("హాయ్")
+  ) {
+    reply(
+      telugu
+        ? "నమస్కారం! నేను JARVIS. మీకు ఎలా సహాయం చేయగలను?"
+        : "Hello! I am JARVIS. How can I help you?",
+      voiceLang
+    );
+  }
+
+  else if (
+    lower.includes("time") ||
+    text.includes("సమయం")
+  ) {
+    const time = new Date().toLocaleTimeString("en-IN");
+
+    reply(
+      telugu
+        ? "ఇప్పుడు సమయం " + time
+        : "The current time is " + time,
+      voiceLang
+    );
+  }
+
+  else if (
+    lower.includes("date") ||
+    text.includes("తేదీ")
+  ) {
+    const date = new Date().toLocaleDateString("en-IN");
+
+    reply(
+      telugu
+        ? "ఈరోజు తేదీ " + date
+        : "Today's date is " + date,
+      voiceLang
+    );
+  }
+
+  else if (
+    lower.includes("youtube") ||
+    text.includes("యూట్యూబ్")
+  ) {
+    reply(
+      telugu ? "యూట్యూబ్ ఓపెన్ చేస్తున్నాను." :
+      "Opening YouTube.",
+      voiceLang
+    );
+    window.open("https://www.youtube.com", "_blank");
+  }
+
+  else if (
+    lower.includes("google") ||
+    text.includes("గూగుల్")
+  ) {
+    reply(
+      telugu ? "గూగుల్ ఓపెన్ చేస్తున్నాను." :
+      "Opening Google.",
+      voiceLang
+    );
+    window.open("https://www.google.com", "_blank");
+  }
+
+  else if (
+    lower.includes("your name") ||
+    text.includes("నీ పేరు")
+  ) {
+    reply(
+      telugu ? "నా పేరు JARVIS." :
+      "My name is JARVIS.",
+      voiceLang
+    );
+  }
+
+  else if (
+    lower.includes("how are you") ||
+    text.includes("ఎలా ఉన్నావు")
+  ) {
+    reply(
+      telugu ? "నేను బాగున్నాను! మీరు ఎలా ఉన్నారు?" :
+      "I am fine! How are you?",
+      voiceLang
+    );
+  }
+
+  else if (
+    lower.includes("help") ||
+    text.includes("సహాయం")
+  ) {
+    reply(
+      telugu
+      ? "మీరు సమయం, తేదీ, గూగుల్, యూట్యూబ్ గురించి అడగవచ్చు."
+      : "You can ask me about time, date, Google and YouTube.",
+      voiceLang
+    );
+  }
+
+  else {
+    reply(
+      telugu
+      ? "క్షమించండి. ఈ ప్రశ్నకు ఇంకా సమాధానం నేర్చుకోలేదు."
+      : "Sorry. I don't know the answer yet. Try asking about time, date, Google or YouTube.",
+      voiceLang
+    );
+  }
+}
+
+send.addEventListener("click", function() {
+  const text = message.value.trim();
+
+  if (!text) return;
+
+  message.value = "";
+  respond(text);
+});
+
+message.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    send.click();
+  }
+});
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = function() {
+    statusText.textContent = "Listening...";
+    circle.textContent = "LISTEN";
+  };
+
+  recognition.onresult = function(event) {
+    const text = event.results[0][0].transcript;
+    message.value = text;
+    respond(text);
+  };
+
+  recognition.onerror = function(event) {
+    statusText.textContent = "Mic error: " + event.error;
+    circle.textContent = "JARVIS";
+  };
+
+  recognition.onend = function() {
+    circle.textContent = "JARVIS";
+    statusText.textContent = "Ready";
+  };
+
+  mic.addEventListener("click", function() {
+    recognition.lang =
+      language.value === "auto"
+      ? "en-IN"
+      : language.value;
+
+    try {
+      recognition.start();
+    } catch(error) {
+      statusText.textContent = "Please try again";
+    }
+  });
+
+} else {
+  mic.disabled = true;
+  statusText.textContent =
+    "Voice recognition is not supported in this browser";
+}
+
+stop.addEventListener("click", function() {
+  if (recognition) recognition.stop();
+
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+
+  circle.textContent = "JARVIS";
+  statusText.textContent = "Voice stopped";
+});
+
+</script>
+</body>
+</html>
